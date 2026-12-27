@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b7c0ff">
+<meta name="description" content="Trouve le mot avant que Pendouille perde ses 10 pinces à linge.">
+<title>Pendu</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="polices/grandstander.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="titre">Pendu</h1>
+  <p id="pinces"></p>
+  <p id="serie"></p>
+</header>
+
+<svg id="scene" viewBox="0 0 800 400" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  <path id="corde" d="M-2000 70H2800"/>
+  <path id="herbe" d="M-2000 402V352H2800V402Z"/>
+  <ellipse class="boue" cx="415" cy="374" rx="215" ry="25"/>
+  <g id="monstre">
+    <path id="bras-g" class="laine"/><path id="rayures-g" class="rayures"/>
+    <path id="bras-d" class="laine"/><path id="rayures-d" class="rayures"/>
+    <g id="corps">
+      <path class="jambe" d="M365 215v62q0 12-16 12M435 215v62q0 12 16 12"/>
+      <path class="chaussette" d="M365 262v15q0 12-16 12M435 262v15q0 12 16 12"/>
+      <path class="etiquette" d="M480 150l40 7-4 24-40-7z"/>
+      <path class="ventre" d="M296 72Q306 62 330 68Q400 76 470 68Q494 62 504 72Q514 90 498 130Q492 236 400 238Q308 236 302 130Q286 90 296 72Z"/>
+      <path class="bande" d="M313 186Q400 210 487 186L476 207Q400 230 324 207Z"/>
+      <circle class="oeil" cx="362" cy="122" r="27"/>
+      <circle id="pupille" cx="362" cy="122" r="11"/>
+      <circle class="bouton" cx="440" cy="122" r="19"/>
+      <path class="fil" d="M433 115l14 14M447 115l-14 14"/>
+      <path id="bouche" d=""/>
+      <path id="dent" d="M408 163h15v13h-15z"/>
+    </g>
+  </g>
+  <path class="boue" d="M200 374H630A215 25 0 0 1 200 374Z"/>
+  <g id="pinces-svg"></g>
+  <g id="gouttes"></g>
+</svg>
+
+<main>
+  <h2 id="etiquette-mot" class="lecteur"></h2>
+  <div id="mot" aria-hidden="true"></div>
+  <p id="mot-lu" class="lecteur"></p>
+  <p id="message" role="status"></p>
+  <div id="commandes">
+    <div id="clavier" role="group"></div>
+    <button id="suivant" type="button" hidden></button>
+  </div>
+  <p id="accents"></p>
+</main>
+
+<script src="jeu.js" type="module"></script>
+</body>
+</html>
