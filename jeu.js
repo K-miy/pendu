@@ -1,10 +1,10 @@
-// Ajouter une langue : créer langues/xx.json, puis ajouter "xx" ici (voir README).
-const LANGUES = ["fr"];
+// Ajouter une langue : créer langues/xx.json, puis l'ajouter ici (voir README).
+const LANGUES = { fr: "Français", en: "English", es: "Español" };
 const ESSAIS = 10;
 
 const $ = (id) => document.getElementById(id);
 const demandee = new URLSearchParams(location.search).get("langue");
-const langue = LANGUES.includes(demandee) ? demandee : LANGUES[0];
+const langue = Object.hasOwn(LANGUES, demandee) ? demandee : "fr";
 const { alphabet, textes, mots } = await (await fetch(`langues/${langue}.json`)).json();
 
 const dire = (cle, valeurs = {}) =>
@@ -224,7 +224,18 @@ $("etiquette-mot").textContent = dire("mot");
 $("accents").textContent = dire("accents");
 $("suivant").textContent = dire("suivant");
 $("suivant").addEventListener("click", nouvellePartie);
+$("langues").append(...Object.entries(LANGUES).map(([code, nom]) => {
+  const a = document.createElement("a");
+  a.href = `?langue=${code}`;
+  a.lang = a.hreflang = code;
+  a.textContent = code.toUpperCase();
+  a.title = nom;
+  a.setAttribute("aria-label", nom);
+  if (code === langue) a.setAttribute("aria-current", "true");
+  return a;
+}));
 $("clavier").setAttribute("aria-label", dire("lettres"));
+$("clavier").style.setProperty("--colonnes", Math.ceil(alphabet.length / 2));
 $("clavier").append(...[...alphabet].map((lettre) => {
   const b = document.createElement("button");
   b.type = "button";
