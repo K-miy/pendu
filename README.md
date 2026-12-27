@@ -10,6 +10,11 @@ Site statique, sans dépendance ni étape de construction. Pour l'essayer en loc
 
     python3 -m http.server
 
+## Publier une modification
+
+Cloudflare garde `jeu.js` et `style.css` jusqu'à 4 heures. Après les avoir modifiés,
+augmenter le `?v=` dans `index.html` pour que tout le monde reçoive la nouvelle version.
+
 ## Mots
 
 `langues/fr.json`, `en.json` et `es.json` contiennent chacun l'alphabet, les textes de l'interface et les mots.
