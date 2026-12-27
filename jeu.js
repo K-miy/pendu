@@ -41,7 +41,7 @@ function pose(erreurs) {
   const tenues = new Set(ORDRE.slice(erreurs));
   const p = { x: 0, y: 0, r: 0 };
   if (erreurs === ESSAIS - 1) p.r = 17; // une seule pince : il penche
-  if (erreurs === ESSAIS) { p.x = 15; p.y = 92; p.r = -5; }
+  if (erreurs === ESSAIS) { p.x = 15; p.y = 82; p.r = -5; }
 
   for (const [cote, sens, pinces] of [["g", -1, [2, 1, 0]], ["d", 1, [7, 8, 9]]]) {
     let x = 400 + sens * 92 + p.x, y = CORDE + 20 + p.y;
