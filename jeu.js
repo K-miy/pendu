@@ -5,7 +5,7 @@ const ESSAIS = 10;
 const $ = (id) => document.getElementById(id);
 const demandee = new URLSearchParams(location.search).get("langue");
 const langue = Object.hasOwn(LANGUES, demandee) ? demandee : "fr";
-const { alphabet, textes, mots } = await (await fetch(`langues/${langue}.json`)).json();
+const { alphabet, textes, indices, mots } = await (await fetch(`langues/${langue}.json`)).json();
 
 const dire = (cle, valeurs = {}) =>
   textes[cle].replace(/\{(\w+)\}/g, (_, nom) => valeurs[nom]);
@@ -134,12 +134,78 @@ function eclabousser() {
 
 /* ---------- Partie ---------- */
 
+const NIVEAUX = {
+  petits: (n) => n <= 4,
+  moyens: (n) => n >= 5 && n <= 7,
+  grands: (n) => n >= 8,
+};
+const listeComplete = Object.entries(mots).flatMap(([theme, liste]) => liste.map((mot) => ({ mot, theme })));
+
+let mode; // un des NIVEAUX, ou "choisi"
 let pioche = [];
-let mot, essayees, erreurs, finie, serie = 0;
+let mot, theme, essayees, erreurs, serie = 0;
+let finie = true; // aucune partie en cours tant qu'on est au menu
+
+const cachee = (c) => alphabet.includes(base(c)) && !essayees.has(base(c));
+
+function montrer(ecran) {
+  for (const id of ["menu", "cachette", "partie"]) $(id).hidden = id !== ecran;
+  $("serie").hidden = ecran !== "partie" || mode === "choisi";
+}
+
+function remettreEnPlace() {
+  erreurs = 0;
+  $("gouttes").replaceChildren();
+  poserPinces();
+  visage(0);
+  bouger(0);
+  afficherCompteurs();
+}
+
+function ouvrirMenu() {
+  finie = true;
+  remettreEnPlace();
+  montrer("menu");
+}
+
+function choisirMode(m) {
+  mode = m;
+  pioche = [];
+  serie = 0;
+  suivant();
+}
+
+function suivant() {
+  if (mode !== "choisi") {
+    ({ mot, theme } = piocher());
+    return nouvellePartie();
+  }
+  finie = true;
+  remettreEnPlace();
+  $("secret").value = "";
+  $("refus").textContent = "";
+  montrer("cachette");
+  $("secret").focus();
+}
+
+function cacherMot(e) {
+  e.preventDefault();
+  const saisi = $("secret").value.trim().toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").replaceAll("’", "'");
+  const lettres = [...saisi].filter((c) => alphabet.includes(base(c)));
+  const permis = [...saisi].every((c) => alphabet.includes(base(c)) || " -'".includes(c));
+  if (!permis || lettres.length < 3 || saisi.length > 14) {
+    $("refus").textContent = dire("refus");
+    return;
+  }
+  $("secret").blur(); // referme le clavier du téléphone
+  mot = saisi;
+  theme = null;
+  nouvellePartie();
+}
 
 function piocher() {
   if (!pioche.length) {
-    pioche = [...mots];
+    pioche = listeComplete.filter((m) => NIVEAUX[mode](m.mot.length));
     for (let i = pioche.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pioche[i], pioche[j]] = [pioche[j], pioche[i]];
@@ -150,17 +216,16 @@ function piocher() {
 
 function afficherMot(derniere) {
   const lettres = [...mot];
-  $("mot").style.setProperty("--n", lettres.length);
+  $("mot").style.setProperty("--n", Math.max(lettres.length, 5));
   $("mot").replaceChildren(...lettres.map((c) => {
     const s = document.createElement("span");
-    const trouvee = essayees.has(base(c));
-    if (trouvee || finie) s.textContent = c;
-    if (trouvee && base(c) === derniere) s.className = "trouvee";
-    if (!trouvee && finie) s.className = "ratee";
+    if (!alphabet.includes(base(c))) s.className = "signe"; // espace, trait d'union, apostrophe
+    else if (base(c) === derniere) s.className = "trouvee";
+    else if (finie && cachee(c)) s.className = "ratee";
+    if (finie || !cachee(c)) s.textContent = c;
     return s;
   }));
-  $("mot-lu").textContent = lettres
-    .map((c) => (finie || essayees.has(base(c)) ? c : dire("manquante"))).join(", ");
+  $("mot-lu").textContent = lettres.map((c) => (finie || !cachee(c) ? c : dire("manquante"))).join(", ");
 }
 
 function afficherCompteurs() {
@@ -170,23 +235,27 @@ function afficherCompteurs() {
 }
 
 function nouvellePartie() {
-  mot = piocher();
   essayees = new Set();
-  erreurs = 0;
   finie = false;
+  remettreEnPlace();
   $("clavier").classList.remove("fini");
   for (const b of $("clavier").children) {
     b.className = "";
     b.removeAttribute("aria-disabled");
   }
   $("suivant").hidden = true;
-  $("message").textContent = dire("regle");
-  $("gouttes").replaceChildren();
-  poserPinces();
-  visage(0);
-  bouger(0);
+  $("indice").hidden = !theme;
+  $("theme").textContent = "";
+  $("message").textContent = dire("lettres");
   afficherMot();
-  afficherCompteurs();
+  montrer("partie");
+  $("clavier").firstChild.focus({ preventScroll: true });
+}
+
+function perdrePince() {
+  $("pince" + ORDRE[erreurs++]).classList.add("sautee");
+  // la dernière pince ne s'échange pas contre un indice
+  if (erreurs === ESSAIS - 1) $("indice").hidden = true;
 }
 
 function essayer(lettre) {
@@ -197,8 +266,8 @@ function essayer(lettre) {
   touche.className = bonne ? "bonne" : "mauvaise";
   touche.setAttribute("aria-disabled", "true");
 
-  if (!bonne) $("pince" + ORDRE[erreurs++]).classList.add("sautee");
-  const gagne = [...mot].every((c) => essayees.has(base(c)));
+  if (!bonne) perdrePince();
+  const gagne = ![...mot].some(cachee);
   finie = gagne || erreurs === ESSAIS;
 
   $("message").textContent = dire(bonne ? "oui" : "non", { lettre: lettre.toUpperCase() });
@@ -209,21 +278,44 @@ function essayer(lettre) {
   afficherCompteurs();
 }
 
+function donnerIndice() {
+  $("indice").hidden = true;
+  $("theme").textContent = indices[theme];
+  perdrePince();
+  visage(erreurs);
+  bouger(erreurs);
+  afficherCompteurs();
+}
+
 function terminer(gagne) {
   serie = gagne ? serie + 1 : 0;
   $("message").textContent = dire(gagne ? "gagne" : "perdu", { mot });
   if (!gagne) eclabousser();
   $("clavier").classList.add("fini");
+  $("indice").hidden = true;
   $("suivant").hidden = false;
   $("suivant").focus({ preventScroll: true });
 }
 
+/* ---------- Mise en place ---------- */
+
 document.documentElement.lang = langue;
 document.title = $("titre").textContent = dire("titre");
-$("etiquette-mot").textContent = dire("mot");
-$("accents").textContent = dire("accents");
-$("suivant").textContent = dire("suivant");
-$("suivant").addEventListener("click", nouvellePartie);
+for (const [id, cle] of Object.entries({
+  regle: "regle", accents: "accents", consigne: "consigne", jouer: "jouer", retour: "menu",
+  "etiquette-mot": "mot", suivant: "suivant", indice: "indice", quitter: "menu",
+})) $(id).textContent = dire(cle);
+
+$("niveaux").append(...[...Object.keys(NIVEAUX), "choisi"].map((m) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.mode = m;
+  const info = document.createElement("small");
+  info.textContent = dire(m + "Info");
+  b.append(dire(m), info);
+  b.addEventListener("click", () => choisirMode(m));
+  return b;
+}));
 $("langues").append(...Object.entries(LANGUES).map(([code, nom]) => {
   const a = document.createElement("a");
   a.href = `?langue=${code}`;
@@ -244,10 +336,17 @@ $("clavier").append(...[...alphabet].map((lettre) => {
   b.addEventListener("click", () => essayer(lettre));
   return b;
 }));
+
+$("suivant").addEventListener("click", suivant);
+$("indice").addEventListener("click", donnerIndice);
+$("quitter").addEventListener("click", ouvrirMenu);
+$("retour").addEventListener("click", ouvrirMenu);
+$("cachette").addEventListener("submit", cacherMot);
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
   const lettre = base(e.key);
   if (alphabet.includes(lettre)) essayer(lettre);
 });
 
-nouvellePartie();
+ouvrirMenu();
+navigator.serviceWorker?.register("sw.js");

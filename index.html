@@ -6,9 +6,11 @@
 <meta name="theme-color" content="#b7c0ff">
 <meta name="description" content="Trouve le mot avant que Pendouille perde ses 10 pinces à linge.">
 <title>Pendu</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="preload" href="polices/grandstander.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header>
@@ -45,17 +47,37 @@
 </svg>
 
 <main>
-  <h2 id="etiquette-mot" class="lecteur"></h2>
-  <div id="mot" aria-hidden="true"></div>
-  <p id="mot-lu" class="lecteur"></p>
-  <p id="message" role="status"></p>
-  <div id="commandes">
-    <div id="clavier" role="group"></div>
-    <button id="suivant" type="button" hidden></button>
-  </div>
-  <p id="accents"></p>
+  <section id="menu">
+    <p id="regle"></p>
+    <div id="niveaux"></div>
+    <p id="accents"></p>
+  </section>
+
+  <form id="cachette" hidden autocomplete="off">
+    <label id="consigne" for="secret"></label>
+    <input id="secret" type="text" maxlength="14" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false">
+    <p id="refus" role="alert"></p>
+    <button id="jouer" class="gros"></button>
+    <button id="retour" class="discret" type="button"></button>
+  </form>
+
+  <section id="partie" hidden>
+    <h2 id="etiquette-mot" class="lecteur"></h2>
+    <div id="mot" aria-hidden="true"></div>
+    <p id="mot-lu" class="lecteur"></p>
+    <p id="message" role="status"></p>
+    <div id="commandes">
+      <div id="clavier" role="group"></div>
+      <button id="suivant" class="gros" type="button" hidden></button>
+    </div>
+    <div id="bas">
+      <button id="indice" class="discret" type="button"></button>
+      <p id="theme" role="status"></p>
+      <button id="quitter" class="discret" type="button"></button>
+    </div>
+  </section>
 </main>
 
-<script src="jeu.js?v=2" type="module"></script>
+<script src="jeu.js?v=3" type="module"></script>
 </body>
 </html>
